@@ -1,0 +1,29 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Generated media and local data
+output/
+datasets/
+samples/generated/
+*.mp4
+*.mov
+*.webm
+
+# Model weights and checkpoints
+models/weights/
+*.safetensors
+*.ckpt
+*.pth
+*.pt
