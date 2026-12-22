@@ -75,7 +75,10 @@ class ComfyUIVideoGenerator:
             if not self.image_node_id:
                 raise ComfyUIError("Configure image_node_id for image-to-video.")
             image_path = self._write_request_image(request)
-            uploaded_name = self._upload_image(image_path)
+            try:
+                uploaded_name = self._upload_image(image_path)
+            finally:
+                image_path.unlink(missing_ok=True)
             self._set_node_input(
                 workflow, self.image_node_id, self.image_input, uploaded_name
             )
@@ -193,7 +196,7 @@ class ComfyUIVideoGenerator:
         for node_output in outputs.values():
             if not isinstance(node_output, dict):
                 continue
-            for key in ("videos", "gifs", "images"):
+            for key in ("videos", "gifs"):
                 items = node_output.get(key, [])
                 for item in items:
                     if isinstance(item, dict) and item.get("filename"):
