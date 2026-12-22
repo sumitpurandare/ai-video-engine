@@ -10,6 +10,15 @@ from engine.motion.flow import (
     compute_optical_flow,
     flow_to_rgb,
 )
+from engine.motion.parallax import (
+    BorderMode,
+    OcclusionMode,
+    ParallaxConfig,
+    ParallaxFrame,
+    generate_parallax_frames,
+    parallax_from_image,
+    render_parallax_frame,
+)
 from engine.motion.planning import (
     CameraPose,
     EasingType,
@@ -25,6 +34,7 @@ from engine.motion.planning import (
 )
 
 __all__ = [
+    "BorderMode",
     "CameraPose",
     "DisPreset",
     "EasingType",
@@ -39,9 +49,15 @@ __all__ = [
     "MotionPlanRequest",
     "MotionPlanner",
     "MotionSample",
+    "OcclusionMode",
+    "ParallaxConfig",
+    "ParallaxFrame",
     "StaticMotionPlanner",
     "apply_easing",
     "compute_flow_summary",
     "compute_optical_flow",
     "flow_to_rgb",
+    "generate_parallax_frames",
+    "parallax_from_image",
+    "render_parallax_frame",
 ]

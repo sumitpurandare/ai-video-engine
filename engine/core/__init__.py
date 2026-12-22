@@ -1,6 +1,7 @@
 """Core configuration, exceptions, and media utilities."""
 
 from engine.core.exceptions import (
+    DepthError,
     EngineError,
     ImageLoadError,
     ImageValidationError,
@@ -20,6 +21,7 @@ from engine.core.media import (
 
 __all__ = [
     "ColorMode",
+    "DepthError",
     "EngineError",
     "ImageLoadError",
     "ImageLoadOptions",

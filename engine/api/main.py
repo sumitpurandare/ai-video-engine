@@ -25,11 +25,13 @@ def capabilities() -> CapabilitiesResponse:
         image_to_video=False,
         text_to_video=False,
         optical_flow=True,
-        parallax=False,
+        parallax=True,
         frame_interpolation=False,
         video_rendering=False,
         message=(
-            "Classical OpenCV optical flow, image validation/loading, and motion planning "
-            "are implemented. AI video generation and rendering are not implemented yet."
+            "Classical OpenCV optical flow, image validation/loading, motion planning, "
+            "classical/supplied depth normalization, and depth-aware 2.5D parallax are "
+            "implemented. AI video generation, learned depth weights, and video rendering "
+            "are not implemented yet."
         ),
     )
