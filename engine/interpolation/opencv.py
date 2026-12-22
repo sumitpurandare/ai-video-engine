@@ -11,7 +11,7 @@ from engine.interpolation.base import FrameInterpolator
 from engine.motion.flow import FlowConfig, compute_optical_flow
 
 
-class OpenCVFrameInterpolator:
+class OpenCVFrameInterpolator(FrameInterpolator):
     """Generate an approximate midpoint using bidirectional OpenCV optical flow.
 
     This is a classical computer-vision baseline, not a neural video model.
