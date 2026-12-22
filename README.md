@@ -20,7 +20,8 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 - Backend-agnostic motion-planning interface and lazy frame sampling.
 - Modular depth interface, normalization/loading, classical depth heuristic, and optional model adapter.
 - Depth-aware 2.5D parallax frame generator with occlusion handling and lazy iteration.
-- Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.\n- Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
+- Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
+- Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
 
 **Not implemented yet:** realistic AI image-to-video / text-to-video generation and bundled pretrained monocular depth weights. Neural frame interpolation is not implemented.
 
@@ -107,9 +108,9 @@ Frames must be contiguous-compatible `uint8` RGB arrays with a consistent `(heig
 
 ## Next development milestones
 
-1. Frame interpolation behind a replaceable protocol.
-2. Optional local neural depth and remote GPU worker adapters.
-3. Generative image-to-video and text-to-video backends, subject to model licensing and hardware constraints.
+1. Optional pretrained neural depth estimation behind the existing adapter.
+2. Generative image-to-video backends behind a replaceable model interface.
+3. Text-to-video support and optional remote GPU workers, subject to model licensing and hardware constraints.
 
 ## Repository layout
 
@@ -119,7 +120,8 @@ engine/
   core/           Exceptions, image validation, and memory-safe loading
   depth/          Depth protocol, loader, and estimators
   motion/         Optical flow, motion planning, and parallax
-  interpolation/  Frame interpolation protocol and OpenCV baseline\n  rendering/      Streaming FFmpeg video encoding
+  interpolation/  Frame interpolation protocol and OpenCV baseline
+  rendering/      Streaming FFmpeg video encoding
 examples/         End-to-end local rendering example
 tests/
 docs/
