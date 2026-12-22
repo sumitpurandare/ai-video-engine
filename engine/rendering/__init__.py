@@ -1,1 +1,5 @@
-"""Video composition and rendering components."""
+"""Streaming video rendering components."""
+
+from engine.rendering.ffmpeg import FFmpegVideoRenderer, VideoRenderError
+
+__all__ = ["FFmpegVideoRenderer", "VideoRenderError"]

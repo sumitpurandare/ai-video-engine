@@ -16,12 +16,13 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 
 - FastAPI service with `/health` and honest `/capabilities`.
 - Memory-safe image validation and loading (`engine.core.media`).
-- Classical OpenCV optical flow (`DIS` and `FARNEBACK`) with proxy-scale support (`engine.motion.flow`).
-- Backend-agnostic motion-planning interface and lazy frame sampling (`engine.motion.planning`).
-- Modular depth interface, normalization/loading, classical depth heuristic, and optional model adapter (`engine.depth`).
-- Depth-aware 2.5D parallax frame generator with occlusion handling and lazy iteration (`engine.motion.parallax`).
+- Classical OpenCV optical flow (`DIS` and `FARNEBACK`) with proxy-scale support.
+- Backend-agnostic motion-planning interface and lazy frame sampling.
+- Modular depth interface, normalization/loading, classical depth heuristic, and optional model adapter.
+- Depth-aware 2.5D parallax frame generator with occlusion handling and lazy iteration.
+- Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
 
-**Not implemented yet:** realistic AI image-to-video / text-to-video generation, bundled pretrained monocular depth weights, learned frame interpolation, and FFmpeg video rendering.
+**Not implemented yet:** realistic AI image-to-video / text-to-video generation, bundled pretrained monocular depth weights, and learned frame interpolation.
 
 ### Capability reporting (`GET /capabilities`)
 
@@ -32,37 +33,29 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 | `depth_estimation_neural` | `false` | Adapter hook only; no weights bundled or auto-downloaded |
 | `parallax` | `true` | Lazy 2.5D depth-aware camera warping |
 | `frame_interpolation` | `false` | Planned |
-| `video_rendering` | `false` | Planned (streaming FFmpeg encoder) |
-| `image_to_video` | `false` | Planned (future local/remote model adapter) |
-| `text_to_video` | `false` | Planned (future local/remote model adapter) |
+| `video_rendering` | `true` | Streaming FFmpeg H.264 MP4 encoding |
+| `image_to_video` | `false` | Future local/remote model adapter |
+| `text_to_video` | `false` | Future local/remote model adapter |
 
-## Installation requirements
+## Installation
 
-- Python **3.10+** (CI runs Python 3.12)
-- Core runtime dependencies (lightweight, CPU-friendly on Apple Silicon M2 with 8 GB RAM):
-  - `fastapi>=0.110,<1.0`
-  - `uvicorn[standard]>=0.27,<1.0`
-  - `numpy>=1.26`
-  - `opencv-python>=4.9`
-  - `Pillow>=10.0`
-- Dev dependencies (`pip install -e ".[dev]"`): `pytest>=8.0`, `httpx>=0.27`, `ruff>=0.5`.
-- No GPU, CUDA, model downloads, Redis, or cloud infrastructure are required.
-
-## Quick start
-
-Python 3.10+ is required.
+- Python 3.10+ (CI uses Python 3.12)
+- Install FFmpeg separately and ensure `ffmpeg` is on `PATH`.
+- Install Python dependencies:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-uvicorn engine.api.main:app --reload
 ```
 
-Check the service:
+## Quick start
+
+Start the API:
 
 ```bash
+uvicorn engine.api.main:app --reload
 curl http://127.0.0.1:8000/health
 curl http://127.0.0.1:8000/capabilities
 ```
@@ -74,59 +67,49 @@ pytest
 ruff check .
 ```
 
-## Example: depth-aware parallax (lazy frame sequence)
+## Generate an MP4 from one image
 
-```python
-from engine.core import load_image
-from engine.depth import ClassicalDepthEstimator
-from engine.motion import (
-    CameraPose,
-    KeyframeMotionPlanner,
-    MotionKeyframe,
-    MotionPlanRequest,
-    ParallaxConfig,
-    generate_parallax_frames,
-)
+The CLI loads an image, estimates classical depth, plans a gentle camera move, lazily generates parallax frames, and pipes each RGB frame directly to FFmpeg.
 
-image, meta = load_image("sample.jpg")  # max_side=1280 by default for 8 GB M2
-depth_result = ClassicalDepthEstimator(proxy_scale=0.5).estimate(image)
-
-plan = KeyframeMotionPlanner().plan(
-    MotionPlanRequest(
-        duration_sec=2.0,
-        fps=24.0,
-        frame_width=meta.width,
-        frame_height=meta.height,
-        keyframes=(
-            MotionKeyframe(0.0, CameraPose()),
-            MotionKeyframe(2.0, CameraPose(pan_x=0.04, zoom=1.06)),
-        ),
-    )
-)
-
-for item in generate_parallax_frames(image, depth_result.depth, plan, config=ParallaxConfig()):
-    # Process or stream item.frame (uint8 RGB) directly to a future renderer
-    ...
+```bash
+python examples/render_image.py \
+  --input samples/landscape.jpg \
+  --output output/landscape.mp4 \
+  --duration 4 \
+  --fps 24
 ```
 
-## Classical depth vs. AI monocular depth
+The renderer selects `h264_videotoolbox` when FFmpeg advertises it; otherwise it uses `libx264`. To use the renderer directly:
 
-- `ClassicalDepthEstimator` is a lightweight **non-AI heuristic** combining a vertical ground-plane prior, local sharpness/contrast (Sobel magnitude), and a gentle center prior. It runs quickly on Apple Silicon M2 CPU with no weights, but cannot understand true 3D semantics (e.g., sky near the bottom, glass, complex indoor layouts).
-- `SuppliedDepthEstimator` accepts an external depth map (`.npy`, 16-bit/float PNG/TIFF, JPEG/WEBP) normalized to `float32 [0.0, 1.0]` (`0.0 = far`, `1.0 = near`).
-- `OptionalModelDepthAdapter` defines the hook for a future local pretrained monocular depth model (ONNX Runtime, CoreML, MLX, or PyTorch MPS) without downloading weights automatically.
+```python
+from engine.rendering import FFmpegVideoRenderer
 
-## Known limitations
+renderer = FFmpegVideoRenderer()
+renderer.render(
+    (frame for frame in lazy_rgb_frames),
+    "output/video.mp4",
+    fps=24,
+    width=1280,
+    height=720,
+)
+```
 
-- Depth-aware parallax is a 2.5D image-warping effect, not generative AI video synthesis and not real-world object animation.
-- Large camera displacements expose background regions that cannot be hallucinated accurately; `soft_fill` and `inpaint` soften seams rather than generating new semantic detail.
-- Classical heuristic depth can misorder foreground/background objects in cluttered scenes.
-- Frame rendering/encoding to MP4 is planned for the next milestone (`engine.rendering`).
+Frames must be contiguous-compatible `uint8` RGB arrays with a consistent `(height, width, 3)` shape. The renderer converts each frame to bytes only as it is written to FFmpeg; it does not retain the full sequence. Odd dimensions are padded to even dimensions for broad H.264 compatibility.
 
-## Next development milestone
+## Depth and parallax limitations
 
-1. **Streaming FFmpeg rendering (`engine/rendering/`):** pipe lazy RGB frames directly to `ffmpeg` (VideoToolbox `h264_videotoolbox` on macOS with `libx264` fallback) and validate outputs with `ffprobe` without buffering full clips in RAM.
-2. **Frame interpolation (`engine/interpolation/`):** baseline optical-flow interpolation behind a replaceable protocol.
-3. **Optional local neural depth & remote GPU worker adapters:** integrate reviewed open-weight models behind existing interfaces without bloating core imports.
+- `ClassicalDepthEstimator` is a lightweight **non-AI heuristic** combining a vertical ground-plane prior, local sharpness/contrast and a gentle center prior. It is not a trained monocular depth model.
+- `SuppliedDepthEstimator` accepts external depth maps normalized to `float32 [0.0, 1.0]` (`0.0 = far`, `1.0 = near`).
+- Depth-aware parallax is a 2.5D image-warping effect, not generative AI video synthesis or real object animation.
+- Large camera displacements expose background regions that cannot be hallucinated accurately; occlusion handling softens seams rather than generating semantic detail.
+- Classical heuristic depth can misorder objects in cluttered scenes.
+- Frame interpolation remains planned.
+
+## Next development milestones
+
+1. Frame interpolation behind a replaceable protocol.
+2. Optional local neural depth and remote GPU worker adapters.
+3. Generative image-to-video and text-to-video backends, subject to model licensing and hardware constraints.
 
 ## Repository layout
 
@@ -134,10 +117,10 @@ for item in generate_parallax_frames(image, depth_result.depth, plan, config=Par
 engine/
   api/            FastAPI routes and schemas
   core/           Exceptions, image validation, and memory-safe loading
-  depth/          Depth protocol, normalization, loader, and estimators
-  motion/         Optical flow, motion planning, and depth-aware parallax
-  interpolation/  Frame interpolation (planned)
-  rendering/      Video composition and rendering (planned)
+  depth/          Depth protocol, loader, and estimators
+  motion/         Optical flow, motion planning, and parallax
+  rendering/      Streaming FFmpeg video encoding
+examples/         End-to-end local rendering example
 tests/
 docs/
 ```
