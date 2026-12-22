@@ -24,9 +24,12 @@ def capabilities() -> CapabilitiesResponse:
     return CapabilitiesResponse(
         image_to_video=False,
         text_to_video=False,
-        optical_flow=False,
+        optical_flow=True,
         parallax=False,
         frame_interpolation=False,
         video_rendering=False,
-        message="Foundation only. Generation and processing capabilities are not implemented yet.",
+        message=(
+            "Classical OpenCV optical flow, image validation/loading, and motion planning "
+            "are implemented. AI video generation and rendering are not implemented yet."
+        ),
     )
