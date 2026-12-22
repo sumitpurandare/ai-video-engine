@@ -70,15 +70,37 @@ ruff check .
 
 ## Generate an MP4 from one image
 
-The CLI loads an image, estimates classical depth, plans a gentle camera move, lazily generates parallax frames, and pipes each RGB frame directly to FFmpeg.
+The CLI estimates depth, plans a gentle camera move, lazily generates parallax frames, and pipes each RGB frame directly to FFmpeg. Classical depth remains the default:
 
 ```bash
 python examples/render_image.py \
   --input samples/landscape.jpg \
-  --output output/landscape.mp4 \
+  --output output/landscape-classical.mp4 \
   --duration 4 \
   --fps 24
 ```
+
+To use the local Depth Anything V2 checkpoint on Apple MPS:
+
+```bash
+pip install -e ".[depth-ai]"
+python examples/render_image.py \
+  --input samples/landscape.jpg \
+  --output output/landscape-ai-depth.mp4 \
+  --depth-backend depth-anything-v2 \
+  --depth-model-path models/depth-anything-v2-small \
+  --depth-device auto \
+  --duration 4 \
+  --fps 24
+```
+
+The neural path loads images with a 768 px maximum side by default to limit memory
+pressure on 8 GB Apple Silicon. Use `--depth-device cpu` if MPS runs out of memory.
+The model weights are never downloaded automatically. The command prints the selected
+depth backend and device before rendering.
+
+Optional 2x frame-rate interpolation remains available with `--interpolate-2x`;
+it uses classical OpenCV optical flow, not a neural interpolation model.
 
 The renderer selects `h264_videotoolbox` when FFmpeg advertises it; otherwise it uses `libx264`. To use the renderer directly:
 
@@ -110,24 +132,23 @@ Obtain a Depth Anything V2 Small checkpoint separately, review its model-card
 license and terms, and place the processor and model files in a local directory.
 The engine never downloads weights automatically.
 
+For direct Python use:
+
 ```python
-import numpy as np
-from engine.core import load_image
+from engine.core import ImageLoadOptions, load_image
 from engine.depth import DepthAnythingV2Estimator
 
-image, _ = load_image("input.jpg", max_side=768)
+image, _ = load_image(
+    "input.jpg",
+    options=ImageLoadOptions(max_side=768),
+)
 estimator = DepthAnythingV2Estimator(
     "models/depth-anything-v2-small",
     device="auto",  # prefers Apple MPS when available, otherwise CPU
 )
 result = estimator.estimate(image)
 depth = result.depth  # float32 [0, 1], 0 = far, 1 = near
-np.save("output/depth.npy", depth)
 ```
-
-For an 8 GB Apple Silicon machine, start with images no larger than 768 pixels
-on the longest side. If MPS memory is constrained, use `device="cpu"`. The
-classical estimator remains available as a no-download fallback.
 
 ## Depth and parallax limitations
 
@@ -140,9 +161,8 @@ classical estimator remains available as a no-download fallback.
 
 ## Next development milestones
 
-1. Optional pretrained neural depth estimation behind the existing adapter.
-2. Generative image-to-video backends behind a replaceable model interface.
-3. Text-to-video support and optional remote GPU workers, subject to model licensing and hardware constraints.
+1. Generative image-to-video backends behind a replaceable model interface.
+2. Text-to-video support and optional remote GPU workers, subject to model licensing and hardware constraints.
 
 ## Repository layout
 
