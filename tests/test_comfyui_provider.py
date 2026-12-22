@@ -1,6 +1,8 @@
 """Unit tests for the ComfyUI video-generation adapter."""
+
 import json
 from pathlib import Path
+
 import pytest
 
 from engine.video_generation import VideoGenerationRequest
