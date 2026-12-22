@@ -25,6 +25,6 @@ def test_capabilities_are_honest_about_implemented_and_unimplemented_features() 
     assert data["parallax"] is True
     assert data["image_to_video"] is False
     assert data["text_to_video"] is False
-    assert data["frame_interpolation"] is False
+    assert data["frame_interpolation"] is True
     assert data["video_rendering"] is True
     assert "not implemented" in data["message"].lower()
