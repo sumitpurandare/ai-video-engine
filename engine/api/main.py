@@ -28,13 +28,13 @@ def capabilities() -> CapabilitiesResponse:
         depth_estimation_classical=True,
         depth_estimation_neural=False,
         parallax=True,
-        frame_interpolation=False,
+        frame_interpolation=True,
         video_rendering=True,
         message=(
             "Classical OpenCV optical flow, image validation/loading, motion planning, "
             "classical/supplied depth normalization, depth-aware 2.5D parallax, and "
             "streaming FFmpeg H.264 MP4 rendering are implemented. Neural monocular "
-            "depth estimation, AI video generation, and frame interpolation are not "
+            "depth estimation, AI video generation are not "
             "implemented yet."
         ),
     )
