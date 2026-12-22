@@ -34,7 +34,7 @@ def capabilities() -> CapabilitiesResponse:
             "Classical OpenCV optical flow, image validation/loading, motion planning, "
             "classical/supplied depth normalization, depth-aware 2.5D parallax, and "
             "streaming FFmpeg H.264 MP4 rendering are implemented. Neural monocular "
-            "AI video generation are not "
+            "Generative AI image-to-video and text-to-video are not "
             "implemented yet."
         ),
     )
