@@ -18,7 +18,7 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 - Memory-safe image validation and loading (`engine.core.media`).
 - Classical OpenCV optical flow (`DIS` and `FARNEBACK`) with proxy-scale support.
 - Backend-agnostic motion-planning interface and lazy frame sampling.
-- Modular depth interface, normalization/loading, classical depth heuristic, and optional model adapter.
+- Modular depth interface, normalization/loading, classical depth heuristic, and optional local Depth Anything V2 Small adapter.
 - Depth-aware 2.5D parallax frame generator with occlusion handling and lazy iteration.
 - Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
 - Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
@@ -31,7 +31,7 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 | :--- | :---: | :--- |
 | `optical_flow` | `true` | Classical OpenCV `DIS` and `FARNEBACK` |
 | `depth_estimation_classical` | `true` | Lightweight heuristic & supplied depth normalization |
-| `depth_estimation_neural` | `false` | Adapter hook only; no weights bundled or auto-downloaded |
+| `depth_estimation_neural` | `true` | Optional local Depth Anything V2 adapter; requires separately installed weights and `depth-ai` extra |
 | `parallax` | `true` | Lazy 2.5D depth-aware camera warping |
 | `frame_interpolation` | `true` | Classical bidirectional OpenCV optical-flow midpoint; not neural |
 | `video_rendering` | `true` | Streaming FFmpeg H.264 MP4 encoding |
@@ -96,6 +96,38 @@ renderer.render(
 ```
 
 Frames must be contiguous-compatible `uint8` RGB arrays with a consistent `(height, width, 3)` shape. The renderer converts each frame to bytes only as it is written to FFmpeg; it does not retain the full sequence. Odd dimensions are padded to even dimensions for broad H.264 compatibility.
+
+## Optional AI depth estimation (Depth Anything V2)
+
+The core installation remains lightweight. To enable the optional Hugging Face
+Depth Anything V2 Small backend, install the extra dependencies:
+
+```bash
+pip install -e ".[depth-ai]"
+```
+
+Obtain a Depth Anything V2 Small checkpoint separately, review its model-card
+license and terms, and place the processor and model files in a local directory.
+The engine never downloads weights automatically.
+
+```python
+import numpy as np
+from engine.core import load_image
+from engine.depth import DepthAnythingV2Estimator
+
+image, _ = load_image("input.jpg", max_side=768)
+estimator = DepthAnythingV2Estimator(
+    "models/depth-anything-v2-small",
+    device="auto",  # prefers Apple MPS when available, otherwise CPU
+)
+result = estimator.estimate(image)
+depth = result.depth  # float32 [0, 1], 0 = far, 1 = near
+np.save("output/depth.npy", depth)
+```
+
+For an 8 GB Apple Silicon machine, start with images no larger than 768 pixels
+on the longest side. If MPS memory is constrained, use `device="cpu"`. The
+classical estimator remains available as a no-download fallback.
 
 ## Depth and parallax limitations
 
