@@ -23,7 +23,7 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 - Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
 - Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
 
-**Not implemented yet:** realistic AI image-to-video / text-to-video generation and bundled pretrained monocular depth weights. Neural frame interpolation is not implemented.
+**Not implemented yet:** real AI image-to-video / text-to-video inference, provider adapters, and bundled pretrained monocular depth weights. The video-generation request/result contract is in place, but it does not synthesize video. Neural frame interpolation is not implemented.
 
 ### Capability reporting (`GET /capabilities`)
 
@@ -161,8 +161,8 @@ depth = result.depth  # float32 [0, 1], 0 = far, 1 = near
 
 ## Next development milestones
 
-1. Generative image-to-video backends behind a replaceable model interface.
-2. Text-to-video support and optional remote GPU workers, subject to model licensing and hardware constraints.
+1. Implement a hosted image-to-video adapter with asynchronous job polling and artifact download.
+2. Add text-to-video and optional remote GPU workers behind the same interface, subject to model licensing and hardware constraints.
 
 ## Repository layout
 
@@ -182,3 +182,14 @@ docs/
 ## License
 
 No license has been added yet. Until a license is chosen, do not assume that the repository is open for reuse or redistribution.
+
+
+## Video-generation adapter contract (foundation only)
+
+The `engine.video_generation` package defines a provider-neutral contract:
+
+- `VideoGenerationRequest` validates task type, prompt, optional RGB image, output path, duration, frame rate, dimensions, and seed.
+- `VideoGenerator` is a runtime-checkable protocol implemented by future local or hosted providers.
+- `VideoGenerationResult` describes the generated local artifact and provider metadata.
+
+This layer intentionally contains no provider SDK, API key handling, network calls, or fake video output. The next implementation will add a real hosted image-to-video adapter with explicit credentials, asynchronous job polling, download validation, timeouts, and clear error handling. Provider selection is kept separate so costs, terms, and endpoint behavior can be reviewed before integration.
