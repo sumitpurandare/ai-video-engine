@@ -17,3 +17,7 @@ class ImageValidationError(EngineError):
 
 class MotionError(EngineError):
     """Raised when optical flow or motion-planning inputs are invalid."""
+
+
+class DepthError(EngineError):
+    """Raised when depth estimation, loading, or normalization fails."""

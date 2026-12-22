@@ -20,9 +20,11 @@ def test_capabilities_are_honest_about_implemented_and_unimplemented_features() 
     assert response.status_code == 200
     data = response.json()
     assert data["optical_flow"] is True
+    assert data["depth_estimation_classical"] is True
+    assert data["depth_estimation_neural"] is False
+    assert data["parallax"] is True
     assert data["image_to_video"] is False
     assert data["text_to_video"] is False
-    assert data["parallax"] is False
     assert data["frame_interpolation"] is False
     assert data["video_rendering"] is False
     assert "not implemented" in data["message"].lower()
