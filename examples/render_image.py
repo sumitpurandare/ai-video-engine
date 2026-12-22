@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 from engine.core import ImageLoadOptions, load_image
-from engine.depth import ClassicalDepthEstimator, DepthAnythingV2Estimator, DepthEstimator
+from engine.depth.factory import build_depth_estimator
 from engine.interpolation import OpenCVFrameInterpolator, interpolate_frames
 from engine.motion import (
     CameraPose,
@@ -17,20 +17,6 @@ from engine.motion import (
     generate_parallax_frames,
 )
 from engine.rendering import FFmpegVideoRenderer
-
-
-def build_depth_estimator(
-    backend: str,
-    *,
-    model_path: Path = Path("models/depth-anything-v2-small"),
-    device: str = "auto",
-) -> DepthEstimator:
-    """Create the requested depth backend without loading model weights yet."""
-    if backend == "classical":
-        return ClassicalDepthEstimator(proxy_scale=0.5)
-    if backend == "depth-anything-v2":
-        return DepthAnythingV2Estimator(model_path=model_path, device=device)  # type: ignore[arg-type]
-    raise ValueError(f"Unsupported depth backend: {backend!r}")
 
 
 def main() -> int:
