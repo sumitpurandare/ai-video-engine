@@ -21,7 +21,7 @@ def test_capabilities_are_honest_about_implemented_and_unimplemented_features() 
     data = response.json()
     assert data["optical_flow"] is True
     assert data["depth_estimation_classical"] is True
-    assert data["depth_estimation_neural"] is False
+    assert data["depth_estimation_neural"] is True
     assert data["parallax"] is True
     assert data["image_to_video"] is False
     assert data["text_to_video"] is False

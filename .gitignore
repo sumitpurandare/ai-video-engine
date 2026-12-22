@@ -21,7 +21,8 @@ samples/generated/
 *.mov
 *.webm
 
-# Model weights and checkpoints
+# Local model weights and checkpoints (never commit downloaded weights)
+models/depth-anything-v2-small/
 models/weights/
 *.safetensors
 *.ckpt
