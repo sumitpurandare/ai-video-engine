@@ -21,8 +21,9 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 - Modular depth interface, normalization/loading, classical depth heuristic, and optional model adapter.
 - Depth-aware 2.5D parallax frame generator with occlusion handling and lazy iteration.
 - Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
+- Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
 
-**Not implemented yet:** realistic AI image-to-video / text-to-video generation, bundled pretrained monocular depth weights, and learned frame interpolation.
+**Not implemented yet:** realistic AI image-to-video / text-to-video generation and bundled pretrained monocular depth weights. Neural frame interpolation is not implemented.
 
 ### Capability reporting (`GET /capabilities`)
 
@@ -32,7 +33,7 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 | `depth_estimation_classical` | `true` | Lightweight heuristic & supplied depth normalization |
 | `depth_estimation_neural` | `false` | Adapter hook only; no weights bundled or auto-downloaded |
 | `parallax` | `true` | Lazy 2.5D depth-aware camera warping |
-| `frame_interpolation` | `false` | Planned |
+| `frame_interpolation` | `true` | Classical bidirectional OpenCV optical-flow midpoint; not neural |
 | `video_rendering` | `true` | Streaming FFmpeg H.264 MP4 encoding |
 | `image_to_video` | `false` | Future local/remote model adapter |
 | `text_to_video` | `false` | Future local/remote model adapter |
@@ -103,13 +104,13 @@ Frames must be contiguous-compatible `uint8` RGB arrays with a consistent `(heig
 - Depth-aware parallax is a 2.5D image-warping effect, not generative AI video synthesis or real object animation.
 - Large camera displacements expose background regions that cannot be hallucinated accurately; occlusion handling softens seams rather than generating semantic detail.
 - Classical heuristic depth can misorder objects in cluttered scenes.
-- Frame interpolation remains planned.
+- The OpenCV interpolation baseline is classical optical-flow warping and blending. Occlusions, large motion and deformation can cause ghosting; it is not equivalent to learned frame interpolation.
 
 ## Next development milestones
 
-1. Frame interpolation behind a replaceable protocol.
-2. Optional local neural depth and remote GPU worker adapters.
-3. Generative image-to-video and text-to-video backends, subject to model licensing and hardware constraints.
+1. Optional pretrained neural depth estimation behind the existing adapter.
+2. Generative image-to-video backends behind a replaceable model interface.
+3. Text-to-video support and optional remote GPU workers, subject to model licensing and hardware constraints.
 
 ## Repository layout
 
@@ -119,6 +120,7 @@ engine/
   core/           Exceptions, image validation, and memory-safe loading
   depth/          Depth protocol, loader, and estimators
   motion/         Optical flow, motion planning, and parallax
+  interpolation/  Frame interpolation protocol and OpenCV baseline
   rendering/      Streaming FFmpeg video encoding
 examples/         End-to-end local rendering example
 tests/
