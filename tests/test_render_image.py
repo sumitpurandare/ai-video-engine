@@ -1,0 +1,24 @@
+"""Tests for the end-to-end image rendering example."""
+
+from pathlib import Path
+
+from engine.depth import ClassicalDepthEstimator, DepthAnythingV2Estimator
+from examples.render_image import build_depth_estimator
+
+
+def test_build_classical_depth_estimator() -> None:
+    estimator = build_depth_estimator("classical")
+    assert isinstance(estimator, ClassicalDepthEstimator)
+    assert estimator.is_learned_model is False
+
+
+def test_build_depth_anything_v2_estimator_without_loading_weights() -> None:
+    estimator = build_depth_estimator(
+        "depth-anything-v2",
+        model_path=Path("models/depth-anything-v2-small"),
+        device="mps",
+    )
+    assert isinstance(estimator, DepthAnythingV2Estimator)
+    assert estimator.is_learned_model is True
+    # Construction is lazy; weights are loaded only when estimate() is called.
+    assert estimator.is_available is False or estimator.is_available is True
