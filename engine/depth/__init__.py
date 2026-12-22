@@ -6,6 +6,7 @@ from engine.depth.base import (
     DepthNormalizationOptions,
     InvalidValueStrategy,
 )
+from engine.depth.depth_anything_v2 import DepthAnythingV2Estimator
 from engine.depth.estimator import (
     ClassicalDepthEstimator,
     DepthSource,
@@ -17,6 +18,7 @@ from engine.depth.normalization import normalize_depth_map, validate_depth_array
 
 __all__ = [
     "ClassicalDepthEstimator",
+    "DepthAnythingV2Estimator",
     "DepthEstimationResult",
     "DepthEstimator",
     "DepthNormalizationOptions",
