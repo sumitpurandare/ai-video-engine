@@ -23,6 +23,31 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 
 **Not implemented yet:** realistic AI image-to-video / text-to-video generation, bundled pretrained monocular depth weights, learned frame interpolation, and FFmpeg video rendering.
 
+### Capability reporting (`GET /capabilities`)
+
+| Capability flag | Status | Notes |
+| :--- | :---: | :--- |
+| `optical_flow` | `true` | Classical OpenCV `DIS` and `FARNEBACK` |
+| `depth_estimation_classical` | `true` | Lightweight heuristic & supplied depth normalization |
+| `depth_estimation_neural` | `false` | Adapter hook only; no weights bundled or auto-downloaded |
+| `parallax` | `true` | Lazy 2.5D depth-aware camera warping |
+| `frame_interpolation` | `false` | Planned |
+| `video_rendering` | `false` | Planned (streaming FFmpeg encoder) |
+| `image_to_video` | `false` | Planned (future local/remote model adapter) |
+| `text_to_video` | `false` | Planned (future local/remote model adapter) |
+
+## Installation requirements
+
+- Python **3.10+** (CI runs Python 3.12)
+- Core runtime dependencies (lightweight, CPU-friendly on Apple Silicon M2 with 8 GB RAM):
+  - `fastapi>=0.110,<1.0`
+  - `uvicorn[standard]>=0.27,<1.0`
+  - `numpy>=1.26`
+  - `opencv-python>=4.9`
+  - `Pillow>=10.0`
+- Dev dependencies (`pip install -e ".[dev]"`): `pytest>=8.0`, `httpx>=0.27`, `ruff>=0.5`.
+- No GPU, CUDA, model downloads, Redis, or cloud infrastructure are required.
+
 ## Quick start
 
 Python 3.10+ is required.
@@ -92,10 +117,16 @@ for item in generate_parallax_frames(image, depth_result.depth, plan, config=Par
 
 ## Known limitations
 
-- Depth-aware parallax is a 2.5D image-warping effect, not generative AI video synthesis.
+- Depth-aware parallax is a 2.5D image-warping effect, not generative AI video synthesis and not real-world object animation.
 - Large camera displacements expose background regions that cannot be hallucinated accurately; `soft_fill` and `inpaint` soften seams rather than generating new semantic detail.
 - Classical heuristic depth can misorder foreground/background objects in cluttered scenes.
 - Frame rendering/encoding to MP4 is planned for the next milestone (`engine.rendering`).
+
+## Next development milestone
+
+1. **Streaming FFmpeg rendering (`engine/rendering/`):** pipe lazy RGB frames directly to `ffmpeg` (VideoToolbox `h264_videotoolbox` on macOS with `libx264` fallback) and validate outputs with `ffprobe` without buffering full clips in RAM.
+2. **Frame interpolation (`engine/interpolation/`):** baseline optical-flow interpolation behind a replaceable protocol.
+3. **Optional local neural depth & remote GPU worker adapters:** integrate reviewed open-weight models behind existing interfaces without bloating core imports.
 
 ## Repository layout
 

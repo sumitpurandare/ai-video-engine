@@ -211,6 +211,41 @@ def test_parallax_from_image_end_to_end_with_bytes() -> None:
     assert all(f.frame.shape == (64, 96, 3) for f in frames)
 
 
+def test_eased_motion_progresses_smoothly_across_frames() -> None:
+    image, depth = _make_split_scene(height=120, width=160)
+    request = MotionPlanRequest(
+        duration_sec=1.0,
+        fps=9.0,
+        frame_width=160,
+        frame_height=120,
+        keyframes=(
+            MotionKeyframe(0.0, CameraPose(pan_x=0.0), easing=EasingType.EASE_IN_OUT),
+            MotionKeyframe(1.0, CameraPose(pan_x=0.06), easing=EasingType.EASE_IN_OUT),
+        ),
+    )
+    plan = KeyframeMotionPlanner().plan(request)
+    config = ParallaxConfig(
+        parallax_strength=0.8,
+        auto_zoom_margin=False,
+        depth_smoothing_sigma=0.0,
+        occlusion_mode="none",
+    )
+
+    centers = [
+        _bar_center_x(item.frame, slice(80, 110))
+        for item in generate_parallax_frames(image, depth, plan, config=config)
+    ]
+    assert len(centers) == 9
+
+    # Monotonic leftward shift of the near foreground bar.
+    steps = [prev - curr for prev, curr in zip(centers, centers[1:])]
+    assert all(step >= 0.0 for step in steps)
+    # Ease-in-out moves slower near start/end than around the midpoint.
+    mid_step = steps[len(steps) // 2]
+    assert mid_step > steps[0]
+    assert mid_step > steps[-1]
+
+
 def test_parallax_validation_errors() -> None:
     image, depth = _make_split_scene()
 
