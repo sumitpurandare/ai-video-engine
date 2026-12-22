@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from engine.depth import ClassicalDepthEstimator, DepthAnythingV2Estimator
-from examples.render_image import build_depth_estimator
+from engine.depth.factory import build_depth_estimator
 
 
 def test_build_classical_depth_estimator() -> None:
