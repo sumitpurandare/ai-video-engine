@@ -23,7 +23,7 @@ Implemented today (CPU-friendly, zero model downloads, zero paid APIs):
 - Streaming FFmpeg H.264 MP4 renderer consuming lazy RGB frames.
 - Lazy 2x frame-rate interpolation using bidirectional OpenCV optical flow.
 
-**Not implemented yet:** real AI image-to-video / text-to-video inference, provider adapters, and bundled pretrained monocular depth weights. The video-generation request/result contract is in place, but it does not synthesize video. Neural frame interpolation is not implemented.
+**Not implemented yet:** a verified end-to-end AI video-generation workflow, a bundled model/workflow, and bundled pretrained monocular depth weights. A ComfyUI HTTP adapter is available, but it requires a separately running ComfyUI server and a compatible API-format workflow. Neural frame interpolation is not implemented.
 
 ### Capability reporting (`GET /capabilities`)
 
@@ -159,10 +159,63 @@ depth = result.depth  # float32 [0, 1], 0 = far, 1 = near
 - Classical heuristic depth can misorder objects in cluttered scenes.
 - The OpenCV interpolation baseline is classical optical-flow warping and blending. Occlusions, large motion and deformation can cause ghosting; it is not equivalent to learned frame interpolation.
 
+## Optional ComfyUI video-generation adapter
+
+The optional ComfyUI adapter submits an API-format workflow to a running ComfyUI server,
+waits for the prompt history entry, and downloads a video artifact. It does not install
+ComfyUI, download model weights, or provide a model workflow.
+
+Export your workflow from ComfyUI in **API format** and configure the node IDs/input
+names that accept the prompt and (for image-to-video) uploaded image:
+
+```python
+from engine.video_generation import (
+    ComfyUIVideoGenerator,
+    VideoGenerationRequest,
+)
+
+generator = ComfyUIVideoGenerator(
+    "http://127.0.0.1:8188",
+    "workflows/image-to-video-api.json",
+    prompt_node_id="6",
+    prompt_input="text",
+    image_node_id="LoadImageNodeId",
+    image_input="image",
+    max_wait_seconds=900,
+)
+request = VideoGenerationRequest(
+    task="image-to-video",
+    prompt="A slow cinematic camera move; preserve the subject.",
+    image=rgb_uint8_image,
+    output_path="output/generated.mp4",
+    duration_seconds=4,
+    fps=24,
+)
+result = generator.generate(request)
+print(result.video_path)
+```
+
+For text-to-video, configure `prompt_node_id` and omit `image_node_id`.
+The workflow must include a video-saving output node whose history exposes a
+`videos` or `gifs` artifact. Node IDs and input names are workflow-specific;
+the adapter deliberately does not assume a particular model or custom-node pack.
+
+The adapter uses ComfyUI's HTTP endpoints for image upload, prompt submission,
+history polling, and artifact retrieval. See the
+[ComfyUI server routes](https://github.com/Comfy-Org/ComfyUI/blob/master/server.py).
+Keep the server on a trusted network; this adapter does not implement authentication
+or TLS termination. Do not expose an unauthenticated ComfyUI instance to the public
+internet.
+
+This is an integration layer, not proof that a model runs on a particular machine.
+Your M2 with 8 GB RAM may host the client while inference runs on a separately
+provisioned GPU server. No paid provider is configured by default.
+
 ## Next development milestones
 
-1. Implement a hosted image-to-video adapter with asynchronous job polling and artifact download.
-2. Add text-to-video and optional remote GPU workers behind the same interface, subject to model licensing and hardware constraints.
+1. Add a maintained, versioned reference workflow for one permissively licensed video model.
+2. Verify a complete image-to-video run against a real ComfyUI server and expose job progress through the API.
+3. Add text-to-video workflow coverage and capability reporting only after real inference is exercised.
 
 ## Repository layout
 
@@ -174,6 +227,7 @@ engine/
   motion/         Optical flow, motion planning, and parallax
   interpolation/  Frame interpolation protocol and OpenCV baseline
   rendering/      Streaming FFmpeg video encoding
+  video_generation/  Provider contracts and optional ComfyUI adapter
 examples/         End-to-end local rendering example
 tests/
 docs/
@@ -192,4 +246,4 @@ The `engine.video_generation` package defines a provider-neutral contract:
 - `VideoGenerator` is a runtime-checkable protocol implemented by future local or hosted providers.
 - `VideoGenerationResult` describes the generated local artifact and provider metadata.
 
-This layer intentionally contains no provider SDK, API key handling, network calls, or fake video output. The next implementation will add a real hosted image-to-video adapter with explicit credentials, asynchronous job polling, download validation, timeouts, and clear error handling. Provider selection is kept separate so costs, terms, and endpoint behavior can be reviewed before integration.
+The ComfyUI adapter is an optional HTTP client. It expects a separately running ComfyUI server and a user-supplied API-format workflow; it does not bundle weights, assume a model, or claim that generation is available until a real workflow has been exercised. Provider-specific upload, polling, and artifact retrieval remain isolated from the core request/result contracts.
