@@ -22,6 +22,10 @@ dev = [
   "httpx>=0.27",
   "ruff>=0.5",
 ]
+depth-ai = [
+  "torch>=2.2",
+  "transformers>=4.45",
+]
 
 [tool.setuptools.packages.find]
 include = ["engine*"]
