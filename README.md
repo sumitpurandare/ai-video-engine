@@ -247,3 +247,8 @@ The `engine.video_generation` package defines a provider-neutral contract:
 - `VideoGenerationResult` describes the generated local artifact and provider metadata.
 
 The ComfyUI adapter is an optional HTTP client. It expects a separately running ComfyUI server and a user-supplied API-format workflow; it does not bundle weights, assume a model, or claim that generation is available until a real workflow has been exercised. Provider-specific upload, polling, and artifact retrieval remain isolated from the core request/result contracts.
+
+
+## Architecture
+
+See the [High-Level and Low-Level Architecture Overview](docs/architecture/overview.md) for system context, component structure, request flow, runtime deployment, design principles, and implementation status.
