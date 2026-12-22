@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from engine.depth import ClassicalDepthEstimator, DepthAnythingV2Estimator
 from examples.render_image import build_depth_estimator
 
@@ -12,7 +14,7 @@ def test_build_classical_depth_estimator() -> None:
     assert estimator.is_learned_model is False
 
 
-def test_build_depth_anything_v2_estimator_without_loading_weights() -> None:
+def test_build_depth_anything_v2_estimator_is_lazy() -> None:
     estimator = build_depth_estimator(
         "depth-anything-v2",
         model_path=Path("models/depth-anything-v2-small"),
@@ -20,5 +22,10 @@ def test_build_depth_anything_v2_estimator_without_loading_weights() -> None:
     )
     assert isinstance(estimator, DepthAnythingV2Estimator)
     assert estimator.is_learned_model is True
-    # Construction is lazy; weights are loaded only when estimate() is called.
-    assert estimator.is_available is False or estimator.is_available is True
+    assert estimator.device == "mps"
+    assert estimator._model is None
+
+
+def test_build_depth_estimator_rejects_unknown_backend() -> None:
+    with pytest.raises(ValueError, match="Unsupported depth backend"):
+        build_depth_estimator("unknown")
