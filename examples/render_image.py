@@ -7,6 +7,7 @@ from pathlib import Path
 
 from engine.core import load_image
 from engine.depth import ClassicalDepthEstimator
+from engine.interpolation import OpenCVFrameInterpolator, interpolate_frames
 from engine.motion import (
     CameraPose,
     KeyframeMotionPlanner,
@@ -15,7 +16,7 @@ from engine.motion import (
     ParallaxConfig,
     generate_parallax_frames,
 )
-from engine.interpolation import OpenCVFrameInterpolator, interpolate_frames\nfrom engine.rendering import FFmpegVideoRenderer
+from engine.rendering import FFmpegVideoRenderer
 
 
 def main() -> int:
@@ -25,7 +26,12 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=4.0)
     parser.add_argument("--fps", type=float, default=24.0)
     parser.add_argument("--pan-x", type=float, default=0.04)
-    parser.add_argument("--zoom", type=float, default=1.06)\n    parser.add_argument("--interpolate-2x", action="store_true", help="Double output FPS using classical optical flow")
+    parser.add_argument("--zoom", type=float, default=1.06)
+    parser.add_argument(
+        "--interpolate-2x",
+        action="store_true",
+        help="Double output FPS using classical optical flow",
+    )
     args = parser.parse_args()
 
     image, metadata = load_image(str(args.input))
@@ -33,7 +39,7 @@ def main() -> int:
     plan = KeyframeMotionPlanner().plan(
         MotionPlanRequest(
             duration_sec=args.duration,
-            fps=output_fps,
+            fps=args.fps,
             frame_width=metadata.width,
             frame_height=metadata.height,
             keyframes=(
@@ -49,10 +55,15 @@ def main() -> int:
         item.frame
         for item in generate_parallax_frames(image, depth, plan, config=ParallaxConfig())
     )
+    output_fps = args.fps
+    if args.interpolate_2x:
+        frames = interpolate_frames(frames, OpenCVFrameInterpolator())
+        output_fps *= 2
+
     result = FFmpegVideoRenderer().render(
         frames,
         args.output,
-        fps=args.fps,
+        fps=output_fps,
         width=metadata.width,
         height=metadata.height,
     )
